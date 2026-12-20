@@ -1,8 +1,8 @@
 blank_issues_enabled: false
 contact_links:
   - name: Report a security vulnerability
-    url: https://github.com/OWNER/flakelens/security/advisories/new
+    url: https://github.com/Marcinho11-dort/flakelens/security/advisories/new
     about: Please report vulnerabilities privately, not as a public issue.
   - name: Ask a question
-    url: https://github.com/OWNER/flakelens/discussions
+    url: https://github.com/Marcinho11-dort/flakelens/discussions
     about: Questions about setup or results are welcome in Discussions.

@@ -168,7 +168,7 @@ Quick start:
   npx flakelens report                      # see what is flaky
 
 Exit codes: 0 ok · 1 gate failed · 2 usage error · 3 runtime error
-Docs: https://www.npmjs.com/package/flakelens
+Docs: https://github.com/Marcinho11-dort/flakelens#readme
 `;
 }
 

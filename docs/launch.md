@@ -103,7 +103,7 @@ disclose that you are the author. One post per community; no cross-posting the s
 > should write the history at a time.
 >
 > I'd love feedback on the classification rules and on report formats it gets wrong.
-> GitHub: https://github.com/OWNER/flakelens
+> GitHub: https://github.com/Marcinho11-dort/flakelens
 
 ### Reddit (r/devops example)
 

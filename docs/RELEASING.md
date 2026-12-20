@@ -31,14 +31,14 @@ by older flakelens versions with an explanatory error, never misread.
 These steps need decisions by the maintainer and are deliberately not done in the
 repository yet.
 
-- [ ] Create the GitHub repository and replace `OWNER` in `CHANGELOG.md`,
+- [x] Create the GitHub repository and replace `OWNER` in `CHANGELOG.md`,
       `site/index.html` and `.github/ISSUE_TEMPLATE/config.yml` with the real owner
       (`grep -rn OWNER --exclude-dir=node_modules .` finds them all).
 - [ ] Enable GitHub Discussions, which the issue template links to for questions.
 - [ ] Create the labels used by `.github/release.yml`: `breaking`, `enhancement`, `bug`,
       `documentation`, `dependencies`, `skip-changelog`, plus `good first issue` and
       `help wanted`.
-- [ ] Add `repository`, `homepage` and `bugs` fields to `package.json`. npm needs
+- [x] Add `repository`, `homepage` and `bugs` fields to `package.json`. npm needs
       `repository` to show the README's screenshots, which live in `site/assets/`.
 - [ ] Replace `CONDUCT_CONTACT` in `CODE_OF_CONDUCT.md` with a monitored address.
 - [ ] Enable **private vulnerability reporting** in the repository settings

@@ -16,6 +16,14 @@
     "playwright",
     "pytest"
   ],
+  "homepage": "https://github.com/Marcinho11-dort/flakelens#readme",
+  "bugs": {
+    "url": "https://github.com/Marcinho11-dort/flakelens/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Marcinho11-dort/flakelens.git"
+  },
   "license": "MIT",
   "type": "module",
   "bin": {

@@ -32,5 +32,5 @@ First release.
 - Safety limits for untrusted reports: DTDs are rejected, file size is capped, and test
   names are escaped or stripped of control characters in every output format.
 
-[Unreleased]: https://github.com/OWNER/flakelens/compare/v0.1.0...HEAD
-[0.1.0]: https://github.com/OWNER/flakelens/releases/tag/v0.1.0
+[Unreleased]: https://github.com/Marcinho11-dort/flakelens/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/Marcinho11-dort/flakelens/releases/tag/v0.1.0
