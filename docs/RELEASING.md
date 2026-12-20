@@ -44,10 +44,11 @@ repository yet.
 - [ ] Enable **private vulnerability reporting** in the repository settings
       (Security → Private vulnerability reporting), which `SECURITY.md` relies on.
 - [ ] Set the repository description and topics (below).
-- [ ] Enable GitHub Pages for the `site/` folder if you want the landing page online.
+- [x] Enable GitHub Pages (Source: GitHub Actions). `.github/workflows/pages.yml` deploys
+      `site/` on every change to it.
 - [ ] Confirm the npm package name `flakelens` is still available, and enable two-factor
       authentication on the npm account that will publish.
-- [ ] Check that the CI workflow passes on GitHub. It has not been run there yet.
+- [x] Check that the CI workflow passes on GitHub. The first run passed on all jobs.
 
 ### Repository description
 

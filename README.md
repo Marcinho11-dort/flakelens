@@ -8,6 +8,8 @@ are flaky and _why_ it thinks so, which are simply broken, and whether the failu
 run in front of you are known flakes or a real regression. No server, no account, and no
 test data leaves your machine.
 
+Website: [marcinho11-dort.github.io/flakelens](https://marcinho11-dort.github.io/flakelens/)
+
 ```bash
 npx flakelens ingest "reports/**/*.xml"   # after every test run
 npx flakelens report                      # what is flaky, failing or slow?

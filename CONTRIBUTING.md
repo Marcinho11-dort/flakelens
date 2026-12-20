@@ -29,17 +29,17 @@ npm run verify
 `npm run verify` runs everything CI runs: the Prettier check, ESLint, the TypeScript
 type check, the build and the tests. It should pass before you open a pull request.
 
-| Script                                      | What it does                                                 |
-| ------------------------------------------- | ------------------------------------------------------------ |
-| `npm run build`                             | Compile `src/` to `dist/`                                    |
-| `npm test`                                  | Build, then run all tests once (Vitest)                      |
-| `npm run test:watch`                        | Re-run tests on change                                       |
-| `npm run test:coverage`                     | Tests with a coverage report in `coverage/`                  |
-| `npm run lint` / `npm run typecheck`        | ESLint / `tsc --noEmit`                                      |
-| `npm run format`                            | Format all files with Prettier                               |
-| `npm run demo`                              | Generate a sample history and reports in `demo-output/`      |
-| `npm run site`                              | Preview the landing page in `site/` at http://127.0.0.1:4173 |
-| `node scripts/benchmark.mjs [tests] [runs]` | Measure parse, load and analysis time (after a build)        |
+| Script                                      | What it does                                                                                        |
+| ------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `npm run build`                             | Compile `src/` to `dist/`                                                                           |
+| `npm test`                                  | Build, then run all tests once (Vitest)                                                             |
+| `npm run test:watch`                        | Re-run tests on change                                                                              |
+| `npm run test:coverage`                     | Tests with a coverage report in `coverage/`                                                         |
+| `npm run lint` / `npm run typecheck`        | ESLint / `tsc --noEmit`                                                                             |
+| `npm run format`                            | Format all files with Prettier                                                                      |
+| `npm run demo`                              | Generate a sample history and reports in `demo-output/`                                             |
+| `npm run site`                              | Preview the landing page in `site/` at http://127.0.0.1:4173 (deployed to GitHub Pages from `main`) |
+| `node scripts/benchmark.mjs [tests] [runs]` | Measure parse, load and analysis time (after a build)                                               |
 
 To try your local build on a real project:
 
