@@ -1,9 +1,10 @@
 import { parseArgs, type ParseArgsConfig } from 'node:util';
 import { ingestCommand } from './commands/ingest.js';
+import { initCommand } from './commands/init.js';
 import { reportCommand } from './commands/report.js';
 import { createContext, type CliIo } from './commands/shared.js';
 import { triageCommand } from './commands/triage.js';
-import { closest } from './config.js';
+import { closest, CONFIG_FILE_NAME } from './config.js';
 import {
   ExitCode,
   FlakelensError,
@@ -35,6 +36,27 @@ const RUN_SOURCE_OPTIONS: Options = {
 };
 
 const COMMANDS = {
+  init: {
+    summary: 'Create a starter flakelens.config.json',
+    positionals: false,
+    options: {
+      format: { type: 'string', short: 'f' },
+      force: { type: 'boolean' },
+    } as Options,
+    help: `Usage: flakelens init [options]
+
+Create a starter ${CONFIG_FILE_NAME} in the current directory with default
+settings. Edit it to change the history path, analysis window, flakiness
+thresholds and the default triage gate.
+
+Options:
+  -f, --format <fmt>  json (default)
+  --force             Overwrite an existing config file
+
+Examples:
+  flakelens init
+  flakelens init --force`,
+  },
   ingest: {
     summary: 'Record the results of a test run in the history',
     positionals: true,
@@ -151,7 +173,7 @@ function mainHelp(): string {
 
 Usage: flakelens <command> [options]
 
-Commands:
+  Commands:
 ${lines.join('\n')}
   help      Show help for a command
 
@@ -270,6 +292,8 @@ async function dispatch(argv: string[], io: CliIo): Promise<ExitCodeValue> {
   const values = parsed.values as Record<string, never>;
   const ctx = await createContext(io, values);
   switch (first) {
+    case 'init':
+      return initCommand(ctx, values);
     case 'ingest':
       return ingestCommand(ctx, parsed.positionals, values);
     case 'report':

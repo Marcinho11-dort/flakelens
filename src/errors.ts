@@ -16,6 +16,7 @@ export type ErrorCode =
   | 'E_HISTORY_VERSION'
   | 'E_HISTORY_WRITE'
   | 'E_DUPLICATE_RUN'
+  | 'E_EXISTS'
   | 'E_OUTPUT';
 
 export class FlakelensError extends Error {

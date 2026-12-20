@@ -1,6 +1,6 @@
 {
   "name": "flakelens",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Find, explain and triage flaky tests from the JUnit XML your test runner already writes. Local-first: no server, no account.",
   "keywords": [
     "flaky-tests",
