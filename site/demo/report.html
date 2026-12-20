@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
+<meta name="generator" content="flakelens 0.1.0">
+<title>flakelens report</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: #f7f7f8; --panel: #ffffff; --text: #18181b; --muted: #5b5b66; --border: #e4e4e7;
+  --pass: #16a34a; --fail: #dc2626; --flaky: #d97706; --suspect: #7c3aed; --skip: #a1a1aa; --absent: #ececef;
+  --flaky-text: #a35204; --fail-text: #b91c1c; --suspect-text: #6d28d9;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0f0f12; --panel: #17171c; --text: #ececf1; --muted: #a1a1ad; --border: #2a2a33;
+    --absent: #26262e; --flaky-text: #fbbf24; --fail-text: #f87171; --suspect-text: #c4b5fd;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+.top, main, footer { max-width: 1200px; margin: 0 auto; padding: 0 24px; }
+.top { padding-top: 32px; padding-bottom: 8px; }
+.brand { display: flex; align-items: center; gap: 8px; font-weight: 600; color: var(--muted); font-size: 13px; letter-spacing: .02em; }
+.logo { width: 14px; height: 14px; border-radius: 50%; border: 3px solid var(--flaky); display: inline-block; }
+h1 { font-size: 24px; margin: 8px 0 4px; letter-spacing: -.01em; }
+.meta { margin: 0; color: var(--muted); }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 24px 0; }
+.card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+.card .value { font-size: 26px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.card .label { color: var(--muted); font-size: 13px; }
+.card.flaky .value { color: var(--flaky-text); }
+.card.failing .value { color: var(--fail-text); }
+.card.suspect .value { color: var(--suspect-text); }
+.toolbar { margin: 0 0 16px; }
+.toolbar input { width: 100%; max-width: 420px; padding: 8px 12px; font: inherit; color: inherit; background: var(--panel); border: 1px solid var(--border); border-radius: 8px; }
+.toolbar input:focus-visible { outline: 2px solid var(--flaky); outline-offset: 1px; }
+.block { margin: 0 0 28px; }
+h2 { font-size: 16px; margin: 0 0 10px; display: flex; align-items: center; gap: 8px; }
+.count { font-size: 12px; font-weight: 600; color: var(--muted); background: var(--panel); border: 1px solid var(--border); border-radius: 999px; padding: 0 8px; }
+.table-wrap { overflow-x: auto; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+tbody tr:last-child td { border-bottom: 0; }
+th { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; white-space: nowrap; }
+.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+td.bad { color: var(--fail-text); font-weight: 600; }
+td.warn { color: var(--flaky-text); font-weight: 600; }
+.test { min-width: 260px; max-width: 460px; }
+.test .suite, .test .file { color: var(--muted); font-size: 12px; font-family: var(--mono); overflow-wrap: anywhere; }
+.test .name { font-family: var(--mono); font-size: 13px; overflow-wrap: anywhere; }
+.evidence { color: var(--text); min-width: 220px; }
+.evidence div + div { color: var(--muted); }
+.message { font-family: var(--mono); font-size: 12px; color: var(--muted); overflow-wrap: anywhere; max-width: 380px; }
+.badge { display: inline-block; font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: 999px; border: 1px solid currentColor; }
+.badge.flaky { color: var(--flaky-text); }
+.badge.suspect { color: var(--suspect-text); }
+.timeline { display: flex; gap: 2px; align-items: center; }
+.t { display: inline-block; width: 7px; height: 18px; border-radius: 2px; background: var(--absent); vertical-align: middle; }
+.t.passed { background: var(--pass); }
+.t.failed { background: var(--fail); }
+.t.flaky { background: var(--flaky); }
+.t.skipped { background: var(--skip); height: 8px; }
+.none { color: var(--muted); }
+.empty { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 24px; margin: 24px 0; }
+pre { background: var(--bg); padding: 12px; border-radius: 8px; overflow-x: auto; }
+code { font-family: var(--mono); font-size: 12.5px; }
+footer { color: var(--muted); font-size: 12px; padding-bottom: 40px; }
+footer .t { margin: 0 2px 0 8px; }
+footer .t:first-child { margin-left: 0; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media (max-width: 640px) { .top, main, footer { padding: 0 14px; } .top { padding-top: 20px; } h1 { font-size: 20px; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="logo" aria-hidden="true"></span><span>flakelens</span></div>
+  <h1>Test reliability report</h1>
+  <p class="meta">30 runs from 2026-11-20 to 2026-12-19 · generated 2026-12-20 12:10 UTC</p>
+</header>
+<main>
+
+<section class="cards" aria-label="Summary">
+  <div class="card "><div class="value">30</div><div class="label">Runs analyzed</div></div>
+  <div class="card "><div class="value">23</div><div class="label">Tests tracked</div></div>
+  <div class="card flaky"><div class="value">2</div><div class="label">Flaky</div></div>
+  <div class="card failing"><div class="value">1</div><div class="label">Failing</div></div>
+  <div class="card suspect"><div class="value">1</div><div class="label">Suspect</div></div>
+</section>
+
+<div class="toolbar">
+  <label for="filter" class="sr-only">Filter tests</label>
+  <input id="filter" type="search" placeholder="Filter tests by name…" autocomplete="off">
+</div>
+
+<section id="flaky" class="block">
+<h2>Flaky and suspect tests <span class="count">3</span></h2>
+<div class="table-wrap"><table><thead><tr><th scope="col">Test</th><th scope="col">Class</th><th scope="col" class="num">Flake rate</th><th scope="col" class="num">Fail rate</th><th scope="col">Evidence</th><th scope="col">Recent runs</th></tr></thead><tbody><tr data-search="e2e/checkout.spec.ts completes purchase with saved card">
+  <td class="test"><div class="suite">e2e/checkout.spec.ts</div><div class="name">completes purchase with saved card</div></td>
+  <td><span class="badge flaky">flaky</span></td>
+  <td class="num">20%</td>
+  <td class="num">0%</td>
+  <td class="evidence"><div>Passed on retry in 6 runs</div></td>
+  <td><div class="timeline" role="img" aria-label="Last 30 runs: 24 passed, 0 failed, 6 passed on retry, 0 skipped"><span class="t flaky" title="2026-11-20 09:00 UTC · a001f01: failed, then passed on retry"></span><span class="t passed" title="2026-11-21 09:00 UTC · a002f03: passed"></span><span class="t flaky" title="2026-11-22 09:00 UTC · a003f05: failed, then passed on retry"></span><span class="t passed" title="2026-11-23 09:00 UTC · a004f07: passed"></span><span class="t passed" title="2026-11-24 10:00 UTC · a004f07: passed"></span><span class="t flaky" title="2026-11-25 09:00 UTC · a005f09: failed, then passed on retry"></span><span class="t passed" title="2026-11-26 09:00 UTC · a006f0b: passed"></span><span class="t passed" title="2026-11-27 09:00 UTC · a007f0d: passed"></span><span class="t passed" title="2026-11-28 09:00 UTC · a008f0f: passed"></span><span class="t flaky" title="2026-11-29 10:00 UTC · a008f0f: failed, then passed on retry"></span><span class="t passed" title="2026-11-30 09:00 UTC · a009f11: passed"></span><span class="t passed" title="2026-12-01 09:00 UTC · a010f13: passed"></span><span class="t passed" title="2026-12-02 09:00 UTC · a011f15: passed"></span><span class="t passed" title="2026-12-03 09:00 UTC · a012f17: passed"></span><span class="t passed" title="2026-12-04 10:00 UTC · a012f17: passed"></span><span class="t passed" title="2026-12-05 09:00 UTC · a013f19: passed"></span><span class="t passed" title="2026-12-06 09:00 UTC · a014f1b: passed"></span><span class="t flaky" title="2026-12-07 09:00 UTC · a015f1d: failed, then passed on retry"></span><span class="t passed" title="2026-12-08 09:00 UTC · a016f1e: passed"></span><span class="t flaky" title="2026-12-09 10:00 UTC · a016f1e: failed, then passed on retry"></span><span class="t passed" title="2026-12-10 09:00 UTC · a017f20: passed"></span><span class="t passed" title="2026-12-11 09:00 UTC · a018f22: passed"></span><span class="t passed" title="2026-12-12 09:00 UTC · a019f24: passed"></span><span class="t passed" title="2026-12-13 09:00 UTC · a020f26: passed"></span><span class="t passed" title="2026-12-14 10:00 UTC · a020f26: passed"></span><span class="t passed" title="2026-12-15 09:00 UTC · a021f28: passed"></span><span class="t passed" title="2026-12-16 09:00 UTC · a022f2a: passed"></span><span class="t passed" title="2026-12-17 09:00 UTC · a023f2c: passed"></span><span class="t passed" title="2026-12-18 09:00 UTC · a024f2e: passed"></span><span class="t passed" title="2026-12-19 10:00 UTC · a024f2e: passed"></span></div></td>
+</tr>
+<tr data-search="api/webhooks.test.ts retries delivery after a 503">
+  <td class="test"><div class="suite">api/webhooks.test.ts</div><div class="name">retries delivery after a 503</div></td>
+  <td><span class="badge flaky">flaky</span></td>
+  <td class="num">3%</td>
+  <td class="num">3%</td>
+  <td class="evidence"><div>Both passed and failed on the same commit (1 commit)</div><div>Outcome changed 2 times across 30 executions</div></td>
+  <td><div class="timeline" role="img" aria-label="Last 30 runs: 29 passed, 1 failed, 0 passed on retry, 0 skipped"><span class="t passed" title="2026-11-20 09:00 UTC · a001f01: passed"></span><span class="t passed" title="2026-11-21 09:00 UTC · a002f03: passed"></span><span class="t passed" title="2026-11-22 09:00 UTC · a003f05: passed"></span><span class="t passed" title="2026-11-23 09:00 UTC · a004f07: passed"></span><span class="t passed" title="2026-11-24 10:00 UTC · a004f07: passed"></span><span class="t passed" title="2026-11-25 09:00 UTC · a005f09: passed"></span><span class="t passed" title="2026-11-26 09:00 UTC · a006f0b: passed"></span><span class="t passed" title="2026-11-27 09:00 UTC · a007f0d: passed"></span><span class="t passed" title="2026-11-28 09:00 UTC · a008f0f: passed"></span><span class="t passed" title="2026-11-29 10:00 UTC · a008f0f: passed"></span><span class="t passed" title="2026-11-30 09:00 UTC · a009f11: passed"></span><span class="t passed" title="2026-12-01 09:00 UTC · a010f13: passed"></span><span class="t passed" title="2026-12-02 09:00 UTC · a011f15: passed"></span><span class="t failed" title="2026-12-03 09:00 UTC · a012f17: failed"></span><span class="t passed" title="2026-12-04 10:00 UTC · a012f17: passed"></span><span class="t passed" title="2026-12-05 09:00 UTC · a013f19: passed"></span><span class="t passed" title="2026-12-06 09:00 UTC · a014f1b: passed"></span><span class="t passed" title="2026-12-07 09:00 UTC · a015f1d: passed"></span><span class="t passed" title="2026-12-08 09:00 UTC · a016f1e: passed"></span><span class="t passed" title="2026-12-09 10:00 UTC · a016f1e: passed"></span><span class="t passed" title="2026-12-10 09:00 UTC · a017f20: passed"></span><span class="t passed" title="2026-12-11 09:00 UTC · a018f22: passed"></span><span class="t passed" title="2026-12-12 09:00 UTC · a019f24: passed"></span><span class="t passed" title="2026-12-13 09:00 UTC · a020f26: passed"></span><span class="t passed" title="2026-12-14 10:00 UTC · a020f26: passed"></span><span class="t passed" title="2026-12-15 09:00 UTC · a021f28: passed"></span><span class="t passed" title="2026-12-16 09:00 UTC · a022f2a: passed"></span><span class="t passed" title="2026-12-17 09:00 UTC · a023f2c: passed"></span><span class="t passed" title="2026-12-18 09:00 UTC · a024f2e: passed"></span><span class="t passed" title="2026-12-19 10:00 UTC · a024f2e: passed"></span></div></td>
+</tr>
+<tr data-search="search.test.ts autocomplete waits for debounce">
+  <td class="test"><div class="suite">search.test.ts</div><div class="name">autocomplete waits for debounce</div></td>
+  <td><span class="badge suspect">suspect</span></td>
+  <td class="num">0%</td>
+  <td class="num">7%</td>
+  <td class="evidence"><div>Outcome changed 4 times across 30 executions</div></td>
+  <td><div class="timeline" role="img" aria-label="Last 30 runs: 28 passed, 2 failed, 0 passed on retry, 0 skipped"><span class="t passed" title="2026-11-20 09:00 UTC · a001f01: passed"></span><span class="t passed" title="2026-11-21 09:00 UTC · a002f03: passed"></span><span class="t failed" title="2026-11-22 09:00 UTC · a003f05: failed"></span><span class="t passed" title="2026-11-23 09:00 UTC · a004f07: passed"></span><span class="t passed" title="2026-11-24 10:00 UTC · a004f07: passed"></span><span class="t passed" title="2026-11-25 09:00 UTC · a005f09: passed"></span><span class="t passed" title="2026-11-26 09:00 UTC · a006f0b: passed"></span><span class="t passed" title="2026-11-27 09:00 UTC · a007f0d: passed"></span><span class="t passed" title="2026-11-28 09:00 UTC · a008f0f: passed"></span><span class="t passed" title="2026-11-29 10:00 UTC · a008f0f: passed"></span><span class="t passed" title="2026-11-30 09:00 UTC · a009f11: passed"></span><span class="t passed" title="2026-12-01 09:00 UTC · a010f13: passed"></span><span class="t passed" title="2026-12-02 09:00 UTC · a011f15: passed"></span><span class="t passed" title="2026-12-03 09:00 UTC · a012f17: passed"></span><span class="t passed" title="2026-12-04 10:00 UTC · a012f17: passed"></span><span class="t passed" title="2026-12-05 09:00 UTC · a013f19: passed"></span><span class="t passed" title="2026-12-06 09:00 UTC · a014f1b: passed"></span><span class="t passed" title="2026-12-07 09:00 UTC · a015f1d: passed"></span><span class="t passed" title="2026-12-08 09:00 UTC · a016f1e: passed"></span><span class="t passed" title="2026-12-09 10:00 UTC · a016f1e: passed"></span><span class="t passed" title="2026-12-10 09:00 UTC · a017f20: passed"></span><span class="t passed" title="2026-12-11 09:00 UTC · a018f22: passed"></span><span class="t passed" title="2026-12-12 09:00 UTC · a019f24: passed"></span><span class="t passed" title="2026-12-13 09:00 UTC · a020f26: passed"></span><span class="t passed" title="2026-12-14 10:00 UTC · a020f26: passed"></span><span class="t passed" title="2026-12-15 09:00 UTC · a021f28: passed"></span><span class="t passed" title="2026-12-16 09:00 UTC · a022f2a: passed"></span><span class="t failed" title="2026-12-17 09:00 UTC · a023f2c: failed"></span><span class="t passed" title="2026-12-18 09:00 UTC · a024f2e: passed"></span><span class="t passed" title="2026-12-19 10:00 UTC · a024f2e: passed"></span></div></td>
+</tr></tbody></table></div>
+
+</section>
+
+<section id="failing" class="block">
+<h2>Failing tests <span class="count">1</span></h2>
+<div class="table-wrap"><table><thead><tr><th scope="col">Test</th><th scope="col" class="num">Failed in a row</th><th scope="col">Last failure</th><th scope="col">Recent runs</th></tr></thead><tbody><tr data-search="auth.test.ts refreshes an expired session">
+  <td class="test"><div class="suite">auth.test.ts</div><div class="name">refreshes an expired session</div></td>
+  <td class="num">5</td>
+  <td class="message">Expected status 200, received 401 (token refresh endpoint)</td>
+  <td><div class="timeline" role="img" aria-label="Last 30 runs: 25 passed, 5 failed, 0 passed on retry, 0 skipped"><span class="t passed" title="2026-11-20 09:00 UTC · a001f01: passed"></span><span class="t passed" title="2026-11-21 09:00 UTC · a002f03: passed"></span><span class="t passed" title="2026-11-22 09:00 UTC · a003f05: passed"></span><span class="t passed" title="2026-11-23 09:00 UTC · a004f07: passed"></span><span class="t passed" title="2026-11-24 10:00 UTC · a004f07: passed"></span><span class="t passed" title="2026-11-25 09:00 UTC · a005f09: passed"></span><span class="t passed" title="2026-11-26 09:00 UTC · a006f0b: passed"></span><span class="t passed" title="2026-11-27 09:00 UTC · a007f0d: passed"></span><span class="t passed" title="2026-11-28 09:00 UTC · a008f0f: passed"></span><span class="t passed" title="2026-11-29 10:00 UTC · a008f0f: passed"></span><span class="t passed" title="2026-11-30 09:00 UTC · a009f11: passed"></span><span class="t passed" title="2026-12-01 09:00 UTC · a010f13: passed"></span><span class="t passed" title="2026-12-02 09:00 UTC · a011f15: passed"></span><span class="t passed" title="2026-12-03 09:00 UTC · a012f17: passed"></span><span class="t passed" title="2026-12-04 10:00 UTC · a012f17: passed"></span><span class="t passed" title="2026-12-05 09:00 UTC · a013f19: passed"></span><span class="t passed" title="2026-12-06 09:00 UTC · a014f1b: passed"></span><span class="t passed" title="2026-12-07 09:00 UTC · a015f1d: passed"></span><span class="t passed" title="2026-12-08 09:00 UTC · a016f1e: passed"></span><span class="t passed" title="2026-12-09 10:00 UTC · a016f1e: passed"></span><span class="t passed" title="2026-12-10 09:00 UTC · a017f20: passed"></span><span class="t passed" title="2026-12-11 09:00 UTC · a018f22: passed"></span><span class="t passed" title="2026-12-12 09:00 UTC · a019f24: passed"></span><span class="t passed" title="2026-12-13 09:00 UTC · a020f26: passed"></span><span class="t passed" title="2026-12-14 10:00 UTC · a020f26: passed"></span><span class="t failed" title="2026-12-15 09:00 UTC · a021f28: failed"></span><span class="t failed" title="2026-12-16 09:00 UTC · a022f2a: failed"></span><span class="t failed" title="2026-12-17 09:00 UTC · a023f2c: failed"></span><span class="t failed" title="2026-12-18 09:00 UTC · a024f2e: failed"></span><span class="t failed" title="2026-12-19 10:00 UTC · a024f2e: failed"></span></div></td>
+</tr></tbody></table></div>
+
+</section>
+
+<section id="slowest" class="block">
+<h2>Slowest tests <span class="count">15</span></h2>
+<div class="table-wrap"><table><thead><tr><th scope="col">Test</th><th scope="col" class="num">Median</th><th scope="col" class="num">p95</th><th scope="col" class="num">Max</th></tr></thead><tbody><tr data-search="e2e/checkout.spec.ts completes purchase with saved card">
+  <td class="test"><div class="suite">e2e/checkout.spec.ts</div><div class="name">completes purchase with saved card</div></td>
+  <td class="num">5.03 s</td>
+  <td class="num">9.66 s</td>
+  <td class="num">10.3 s</td>
+</tr>
+<tr data-search="e2e/catalog.spec.ts loads product images lazily">
+  <td class="test"><div class="suite">e2e/catalog.spec.ts</div><div class="name">loads product images lazily</div></td>
+  <td class="num">2.59 s</td>
+  <td class="num">3.30 s</td>
+  <td class="num">3.35 s</td>
+</tr>
+<tr data-search="api/webhooks.test.ts retries delivery after a 503">
+  <td class="test"><div class="suite">api/webhooks.test.ts</div><div class="name">retries delivery after a 503</div></td>
+  <td class="num">1.93 s</td>
+  <td class="num">2.31 s</td>
+  <td class="num">2.31 s</td>
+</tr>
+<tr data-search="search.test.ts autocomplete waits for debounce">
+  <td class="test"><div class="suite">search.test.ts</div><div class="name">autocomplete waits for debounce</div></td>
+  <td class="num">358 ms</td>
+  <td class="num">413 ms</td>
+  <td class="num">416 ms</td>
+</tr>
+<tr data-search="auth.test.ts refreshes an expired session">
+  <td class="test"><div class="suite">auth.test.ts</div><div class="name">refreshes an expired session</div></td>
+  <td class="num">143 ms</td>
+  <td class="num">177 ms</td>
+  <td class="num">182 ms</td>
+</tr>
+<tr data-search="pricing.test.ts applies percentage discount">
+  <td class="test"><div class="suite">pricing.test.ts</div><div class="name">applies percentage discount</div></td>
+  <td class="num">95 ms</td>
+  <td class="num">143 ms</td>
+  <td class="num">152 ms</td>
+</tr>
+<tr data-search="api/orders.test.ts cancels an unpaid order">
+  <td class="test"><div class="suite">api/orders.test.ts</div><div class="name">cancels an unpaid order</div></td>
+  <td class="num">94 ms</td>
+  <td class="num">155 ms</td>
+  <td class="num">167 ms</td>
+</tr>
+<tr data-search="pricing.test.ts applies fixed discount">
+  <td class="test"><div class="suite">pricing.test.ts</div><div class="name">applies fixed discount</div></td>
+  <td class="num">90 ms</td>
+  <td class="num">146 ms</td>
+  <td class="num">165 ms</td>
+</tr>
+<tr data-search="auth.test.ts rejects a wrong password">
+  <td class="test"><div class="suite">auth.test.ts</div><div class="name">rejects a wrong password</div></td>
+  <td class="num">88 ms</td>
+  <td class="num">141 ms</td>
+  <td class="num">150 ms</td>
+</tr>
+<tr data-search="auth.test.ts logs in with email">
+  <td class="test"><div class="suite">auth.test.ts</div><div class="name">logs in with email</div></td>
+  <td class="num">87 ms</td>
+  <td class="num">145 ms</td>
+  <td class="num">159 ms</td>
+</tr>
+<tr data-search="api/orders.test.ts creates an order">
+  <td class="test"><div class="suite">api/orders.test.ts</div><div class="name">creates an order</div></td>
+  <td class="num">86 ms</td>
+  <td class="num">157 ms</td>
+  <td class="num">159 ms</td>
+</tr>
+<tr data-search="cart.test.ts adds an item">
+  <td class="test"><div class="suite">cart.test.ts</div><div class="name">adds an item</div></td>
+  <td class="num">85 ms</td>
+  <td class="num">148 ms</td>
+  <td class="num">161 ms</td>
+</tr>
+<tr data-search="cart.test.ts updates quantity">
+  <td class="test"><div class="suite">cart.test.ts</div><div class="name">updates quantity</div></td>
+  <td class="num">85 ms</td>
+  <td class="num">153 ms</td>
+  <td class="num">169 ms</td>
+</tr>
+<tr data-search="cart.test.ts persists across reloads">
+  <td class="test"><div class="suite">cart.test.ts</div><div class="name">persists across reloads</div></td>
+  <td class="num">79 ms</td>
+  <td class="num">139 ms</td>
+  <td class="num">143 ms</td>
+</tr>
+<tr data-search="cart.test.ts removes an item">
+  <td class="test"><div class="suite">cart.test.ts</div><div class="name">removes an item</div></td>
+  <td class="num">79 ms</td>
+  <td class="num">145 ms</td>
+  <td class="num">177 ms</td>
+</tr></tbody></table></div>
+
+</section>
+
+<section id="runs" class="block">
+<h2>Recent runs <span class="count">30</span></h2>
+<div class="table-wrap"><table><thead><tr><th scope="col">When</th><th scope="col">Branch</th><th scope="col">Commit</th><th scope="col">Variant</th><th scope="col" class="num">Passed</th><th scope="col" class="num">Failed</th><th scope="col" class="num">Retried</th><th scope="col" class="num">Skipped</th><th scope="col" class="num">Test time</th></tr></thead><tbody><tr>
+  <td>2026-12-19 10:00 UTC</td>
+  <td>main</td>
+  <td><code>a024f2e</code></td>
+  <td>default</td>
+  <td class="num">22</td>
+  <td class="num bad">1</td>
+  <td class="num">0</td>
+  <td class="num">0</td>
+  <td class="num">12.0 s</td>
+</tr>
+<tr>
+  <td>2026-12-18 09:00 UTC</td>
+  <td>main</td>
+  <td><code>a024f2e</code></td>
+  <td>default</td>
+  <td class="num">22</td>
+  <td class="num bad">1</td>
+  <td class="num">0</td>
+  <td class="num">0</td>
+  <td class="num">11.1 s</td>
+</tr>
+<tr>
+  <td>2026-12-17 09:00 UTC</td>
+  <td>main</td>
+  <td><code>a023f2c</code></td>
+  <td>default</td>
+  <td class="num">21</td>
+  <td class="num bad">2</td>
+  <td class="num">0</td>
+  <td class="num">0</td>
+  <td class="num">10.6 s</td>
+</tr>
+<tr>
+  <td>2026-12-16 09:00 UTC</td>
+  <td>main</td>
+  <td><code>a022f2a</code></td>
+  <td>default</td>
+  <td class="num">22</td>
+  <td class="num bad">1</td>
+  <td class="num">0</td>
+  <td class="num">0</td>
+  <td class="num">11.8 s</td>
+</tr>
+<tr>
+  <td>2026-12-15 09:00 UTC</td>
+  <td>main</td>
+  <td><code>a021f28</code></td>
+  <td>default</td>
+  <td class="num">22</td>
+  <td class="num bad">1</td>
+  <td class="num">0</td>
+  <td class="num">0</td>
+  <td class="num">10.4 s</td>
+</tr>
+<tr>
+  <td>2026-12-14 10:00 UTC</td>
+  <td>main</td>
+  <td><code>a020f26</code></td>
+  <td>default</td>
+  <td class="num">23</td>
+  <td class="num">0</td>
+  <td class="num">0</td>
+  <td class="num">0</td>
+  <td class="num">11.4 s</td>
+</tr>
+<tr>
+  <td>2026-12-13 09:00 UTC</td>
+  <td>main</td>
+  <td><code>a020f26</code></td>
+  <td>default</td>
+  <td class="num">23</td>
+  <td class="num">0</td>
+  <td class="num">0</td>
+  <td class="num">0</td>
+  <td class="num">12.0 s</td>
+</tr>
+<tr>
+  <td>2026-12-12 09:00 UTC</td>
+  <td>main</td>
+  <td><code>a019f24</code></td>
+  <td>default</td>
+  <td class="num">23</td>
+  <td class="num">0</td>
+  <td class="num">0</td>
+  <td class="num">0</td>
+  <td class="num">12.1 s</td>
+</tr>
+<tr>
+  <td>2026-12-11 09:00 UTC</td>
+  <td>main</td>
+  <td><code>a018f22</code></td>
+  <td>default</td>
+  <td class="num">23</td>
+  <td class="num">0</td>
+  <td class="num">0</td>
+  <td class="num">0</td>
+  <td class="num">10.6 s</td>
+</tr>
+<tr>
+  <td>2026-12-10 09:00 UTC</td>
+  <td>main</td>
+  <td><code>a017f20</code></td>
+  <td>default</td>
+  <td class="num">23</td>
+  <td class="num">0</td>
+  <td class="num">0</td>
+  <td class="num">0</td>
+  <td class="num">11.4 s</td>
+</tr>
+<tr>
+  <td>2026-12-09 10:00 UTC</td>
+  <td>main</td>
+  <td><code>a016f1e</code></td>
+  <td>default</td>
+  <td class="num">22</td>
+  <td class="num">0</td>
+  <td class="num warn">1</td>
+  <td class="num">0</td>
+  <td class="num">14.8 s</td>
+</tr>
+<tr>
+  <td>2026-12-08 09:00 UTC</td>
+  <td>main</td>
+  <td><code>a016f1e</code></td>
+  <td>default</td>
+  <td class="num">23</td>
+  <td class="num">0</td>
+  <td class="num">0</td>
+  <td class="num">0</td>
+  <td class="num">10.2 s</td>
+</tr>
+<tr>
+  <td>2026-12-07 09:00 UTC</td>
+  <td>main</td>
+  <td><code>a015f1d</code></td>
+  <td>default</td>
+  <td class="num">22</td>
+  <td class="num">0</td>
+  <td class="num warn">1</td>
+  <td class="num">0</td>
+  <td class="num">16.8 s</td>
+</tr>
+<tr>
+  <td>2026-12-06 09:00 UTC</td>
+  <td>main</td>
+  <td><code>a014f1b</code></td>
+  <td>default</td>
+  <td class="num">23</td>
+  <td class="num">0</td>
+  <td class="num">0</td>
+  <td class="num">0</td>
+  <td class="num">10.8 s</td>
+</tr>
+<tr>
+  <td>2026-12-05 09:00 UTC</td>
+  <td>main</td>
+  <td><code>a013f19</code></td>
+  <td>default</td>
+  <td class="num">23</td>
+  <td class="num">0</td>
+  <td class="num">0</td>
+  <td class="num">0</td>
+  <td class="num">12.0 s</td>
+</tr>
+<tr>
+  <td>2026-12-04 10:00 UTC</td>
+  <td>main</td>
+  <td><code>a012f17</code></td>
+  <td>default</td>
+  <td class="num">23</td>
+  <td class="num">0</td>
+  <td class="num">0</td>
+  <td class="num">0</td>
+  <td class="num">10.4 s</td>
+</tr>
+<tr>
+  <td>2026-12-03 09:00 UTC</td>
+  <td>main</td>
+  <td><code>a012f17</code></td>
+  <td>default</td>
+  <td class="num">22</td>
+  <td class="num bad">1</td>
+  <td class="num">0</td>
+  <td class="num">0</td>
+  <td class="num">11.6 s</td>
+</tr>
+<tr>
+  <td>2026-12-02 09:00 UTC</td>
+  <td>main</td>
+  <td><code>a011f15</code></td>
+  <td>default</td>
+  <td class="num">23</td>
+  <td class="num">0</td>
+  <td class="num">0</td>
+  <td class="num">0</td>
+  <td class="num">12.4 s</td>
+</tr>
+<tr>
+  <td>2026-12-01 09:00 UTC</td>
+  <td>main</td>
+  <td><code>a010f13</code></td>
+  <td>default</td>
+  <td class="num">23</td>
+  <td class="num">0</td>
+  <td class="num">0</td>
+  <td class="num">0</td>
+  <td class="num">11.0 s</td>
+</tr>
+<tr>
+  <td>2026-11-30 09:00 UTC</td>
+  <td>main</td>
+  <td><code>a009f11</code></td>
+  <td>default</td>
+  <td class="num">23</td>
+  <td class="num">0</td>
+  <td class="num">0</td>
+  <td class="num">0</td>
+  <td class="num">9.43 s</td>
+</tr>
+<tr>
+  <td>2026-11-29 10:00 UTC</td>
+  <td>main</td>
+  <td><code>a008f0f</code></td>
+  <td>default</td>
+  <td class="num">22</td>
+  <td class="num">0</td>
+  <td class="num warn">1</td>
+  <td class="num">0</td>
+  <td class="num">14.5 s</td>
+</tr>
+<tr>
+  <td>2026-11-28 09:00 UTC</td>
+  <td>main</td>
+  <td><code>a008f0f</code></td>
+  <td>default</td>
+  <td class="num">23</td>
+  <td class="num">0</td>
+  <td class="num">0</td>
+  <td class="num">0</td>
+  <td class="num">11.7 s</td>
+</tr>
+<tr>
+  <td>2026-11-27 09:00 UTC</td>
+  <td>main</td>
+  <td><code>a007f0d</code></td>
+  <td>default</td>
+  <td class="num">23</td>
+  <td class="num">0</td>
+  <td class="num">0</td>
+  <td class="num">0</td>
+  <td class="num">12.3 s</td>
+</tr>
+<tr>
+  <td>2026-11-26 09:00 UTC</td>
+  <td>main</td>
+  <td><code>a006f0b</code></td>
+  <td>default</td>
+  <td class="num">23</td>
+  <td class="num">0</td>
+  <td class="num">0</td>
+  <td class="num">0</td>
+  <td class="num">11.7 s</td>
+</tr>
+<tr>
+  <td>2026-11-25 09:00 UTC</td>
+  <td>main</td>
+  <td><code>a005f09</code></td>
+  <td>default</td>
+  <td class="num">22</td>
+  <td class="num">0</td>
+  <td class="num warn">1</td>
+  <td class="num">0</td>
+  <td class="num">16.3 s</td>
+</tr>
+<tr>
+  <td>2026-11-24 10:00 UTC</td>
+  <td>main</td>
+  <td><code>a004f07</code></td>
+  <td>default</td>
+  <td class="num">23</td>
+  <td class="num">0</td>
+  <td class="num">0</td>
+  <td class="num">0</td>
+  <td class="num">12.2 s</td>
+</tr>
+<tr>
+  <td>2026-11-23 09:00 UTC</td>
+  <td>main</td>
+  <td><code>a004f07</code></td>
+  <td>default</td>
+  <td class="num">23</td>
+  <td class="num">0</td>
+  <td class="num">0</td>
+  <td class="num">0</td>
+  <td class="num">12.1 s</td>
+</tr>
+<tr>
+  <td>2026-11-22 09:00 UTC</td>
+  <td>main</td>
+  <td><code>a003f05</code></td>
+  <td>default</td>
+  <td class="num">21</td>
+  <td class="num bad">1</td>
+  <td class="num warn">1</td>
+  <td class="num">0</td>
+  <td class="num">15.9 s</td>
+</tr>
+<tr>
+  <td>2026-11-21 09:00 UTC</td>
+  <td>main</td>
+  <td><code>a002f03</code></td>
+  <td>default</td>
+  <td class="num">23</td>
+  <td class="num">0</td>
+  <td class="num">0</td>
+  <td class="num">0</td>
+  <td class="num">11.1 s</td>
+</tr>
+<tr>
+  <td>2026-11-20 09:00 UTC</td>
+  <td>main</td>
+  <td><code>a001f01</code></td>
+  <td>default</td>
+  <td class="num">22</td>
+  <td class="num">0</td>
+  <td class="num warn">1</td>
+  <td class="num">0</td>
+  <td class="num">13.5 s</td>
+</tr></tbody></table></div>
+
+</section>
+</main>
+<footer>
+  <p><span class="t passed"></span> passed <span class="t failed"></span> failed <span class="t flaky"></span> passed on retry <span class="t skipped"></span> skipped <span class="t absent"></span> not run · runs shown oldest → newest</p>
+  <p>Generated by flakelens 0.1.0. Flaky: passed on retry or passed and failed on the same commit. Suspect: outcome changed at least 3 times. Failing: failed at least 3 times in a row.</p>
+</footer>
+<script>
+(function () {
+  var input = document.getElementById('filter');
+  if (!input) return;
+  input.addEventListener('input', function () {
+    var query = input.value.trim().toLowerCase();
+    var rows = document.querySelectorAll('tr[data-search]');
+    for (var i = 0; i < rows.length; i++) {
+      rows[i].hidden = query !== '' && rows[i].getAttribute('data-search').indexOf(query) === -1;
+    }
+  });
+})();
+</script>
+</body>
+</html>

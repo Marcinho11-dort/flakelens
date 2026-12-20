@@ -1,0 +1,4 @@
+# Keep LF line endings on every platform, so formatting checks pass on Windows too.
+* text=auto eol=lf
+
+*.png binary

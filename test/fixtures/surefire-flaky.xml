@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" name="com.example.PaymentServiceTest" time="2.5" tests="3" errors="0" skipped="0" failures="1">
+  <properties>
+    <property name="java.version" value="21"/>
+  </properties>
+  <testcase name="chargesCard" classname="com.example.PaymentServiceTest" time="0.5">
+    <flakyFailure message="Timeout waiting for gateway" type="java.util.concurrent.TimeoutException">
+      <stackTrace>java.util.concurrent.TimeoutException: Timeout waiting for gateway
+	at com.example.PaymentServiceTest.chargesCard(PaymentServiceTest.java:31)</stackTrace>
+    </flakyFailure>
+  </testcase>
+  <testcase name="refundsCard" classname="com.example.PaymentServiceTest" time="0.4">
+    <failure message="expected: &lt;200&gt; but was: &lt;500&gt;" type="org.opentest4j.AssertionFailedError">org.opentest4j.AssertionFailedError: expected: &lt;200&gt; but was: &lt;500&gt;</failure>
+    <rerunFailure message="expected: &lt;200&gt; but was: &lt;500&gt;" type="org.opentest4j.AssertionFailedError"/>
+    <rerunFailure message="expected: &lt;200&gt; but was: &lt;500&gt;" type="org.opentest4j.AssertionFailedError"/>
+  </testcase>
+  <testcase name="validatesAmount" classname="com.example.PaymentServiceTest" time="0.010"/>
+</testsuite>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites tests="3" failures="2" errors="0" time="1.200000">
+	<testsuite tests="3" failures="2" time="1.200000" name="github.com/acme/app/store" timestamp="2026-12-01T10:00:00Z">
+		<properties>
+			<property name="go.version" value="go1.23.4"></property>
+		</properties>
+		<testcase classname="github.com/acme/app/store" name="TestPut" time="0.010000"></testcase>
+		<testcase classname="github.com/acme/app/store" name="TestGet/missing_key" time="0.000000">
+			<failure message="Failed" type="">=== RUN   TestGet/missing_key&#xA;    store_test.go:40: got &#34;x&#34;, want &#34;&#34;&#xA;</failure>
+		</testcase>
+		<testcase classname="github.com/acme/app/store" name="TestGet" time="0.000000">
+			<failure message="Failed" type="">=== RUN   TestGet&#xA;--- FAIL: TestGet (0.00s)&#xA;</failure>
+		</testcase>
+	</testsuite>
+</testsuites>

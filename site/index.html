@@ -1,0 +1,1285 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>flakelens</title>
+    <meta
+      name="claude:search"
+      content="Landing page for flakelens, an open-source command-line tool that finds and explains flaky tests from JUnit XML reports. It shows real terminal and HTML report screenshots, how tests are classified with run timelines, install commands, CI and library code samples, and how to contribute. A developer tool homepage in white and charcoal with amber accents."
+    />
+    <meta
+      name="description"
+      content="Find, explain and triage flaky tests from the JUnit XML your test runner already writes. Local-first CLI: no server, no account."
+    />
+    <meta property="og:title" content="flakelens: know which test failures are real" />
+    <meta
+      property="og:description"
+      content="An open-source CLI that keeps a history of your JUnit test results and explains which tests are flaky, which are broken, and whether a red build is a regression."
+    />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='10' fill='none' stroke='%23d97706' stroke-width='6'/%3E%3C/svg%3E"
+    />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: light-dark(#ffffff, #0f0f12);
+        --soft: light-dark(#f4f4f5, #17171c);
+        --ink: light-dark(#18181b, #ececf1);
+        --muted: light-dark(#52525b, #a1a1ad);
+        --line: light-dark(#e4e4e7, #2a2a33);
+        --link: light-dark(#a35204, #fbbf24);
+        --amber: light-dark(#d97706, #f59e0b);
+        --pass: light-dark(#16a34a, #22c55e);
+        --pass-ink: light-dark(#15803d, #22c55e);
+        --fail: light-dark(#dc2626, #f87171);
+        --sus: light-dark(#7c3aed, #c4b5fd);
+        --night: light-dark(#111114, #0a0a0c);
+        --sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
+      }
+      :root[data-theme='light'] {
+        color-scheme: light;
+      }
+      :root[data-theme='dark'] {
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      html {
+        scroll-padding-top: 80px;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font: 17px/1.6 var(--sans);
+        overflow-x: clip;
+        -webkit-font-smoothing: antialiased;
+      }
+      img {
+        max-width: 100%;
+        height: auto;
+        display: block;
+      }
+      a {
+        color: var(--link);
+        text-underline-offset: 3px;
+      }
+      :focus-visible {
+        outline: 2px solid var(--amber);
+        outline-offset: 2px;
+        border-radius: 4px;
+      }
+      h1,
+      h2,
+      h3 {
+        letter-spacing: -0.02em;
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(34px, 4.6vw, 52px);
+        line-height: 1.05;
+      }
+      h2 {
+        font-size: clamp(26px, 3vw, 36px);
+        line-height: 1.12;
+      }
+      h3 {
+        font-size: 19px;
+        line-height: 1.3;
+        font-weight: 650;
+      }
+      p {
+        margin: 0;
+        max-width: 68ch;
+      }
+      code {
+        font-family: var(--mono);
+        font-size: 0.88em;
+        overflow-wrap: anywhere;
+      }
+      .skip {
+        position: absolute;
+        left: 16px;
+        top: -60px;
+        background: var(--ink);
+        color: var(--bg);
+        padding: 10px 14px;
+        border-radius: 6px;
+        z-index: 10;
+      }
+      .skip:focus {
+        top: 12px;
+      }
+
+      /* Bands and containers */
+      .band {
+        padding-block: clamp(48px, 7vw, 96px);
+        padding-inline: max(5vw, 16px);
+      }
+      .wrap {
+        max-width: 1180px;
+        margin-inline: auto;
+      }
+      .soft {
+        background: var(--soft);
+      }
+      .night {
+        background: var(--night);
+        color: #ececf1;
+        --muted: #a1a1ad;
+        --line: #2a2a33;
+        --link: #fbbf24;
+      }
+      .intro {
+        display: grid;
+        gap: 16px;
+        margin-bottom: clamp(28px, 4vw, 48px);
+      }
+      .intro p {
+        color: var(--muted);
+      }
+      .lede {
+        font-size: 19px;
+        line-height: 1.55;
+      }
+
+      /* Header */
+      header {
+        position: sticky;
+        top: 0;
+        z-index: 5;
+        background: color-mix(in srgb, var(--bg) 92%, transparent);
+        backdrop-filter: saturate(1.4) blur(8px);
+        border-bottom: 1px solid var(--line);
+        padding-inline: max(5vw, 16px);
+      }
+      header .wrap {
+        display: flex;
+        align-items: center;
+        gap: 24px;
+        min-height: 64px;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 700;
+        font-size: 18px;
+        color: var(--ink);
+        text-decoration: none;
+        margin-right: auto;
+      }
+      .ring {
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        border: 5px solid var(--amber);
+        flex: none;
+      }
+      nav ul {
+        display: flex;
+        gap: 4px;
+        list-style: none;
+        margin: 0;
+        padding: 0;
+      }
+      nav a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        padding-inline: 10px;
+        color: var(--muted);
+        text-decoration: none;
+        font-size: 15px;
+      }
+      nav a:hover {
+        color: var(--ink);
+      }
+
+      /* Buttons */
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        min-height: 44px;
+        padding: 0 18px;
+        border-radius: 6px;
+        border: 1px solid var(--line);
+        color: var(--ink);
+        background: transparent;
+        font: 600 15px/1 var(--sans);
+        text-decoration: none;
+        cursor: pointer;
+      }
+      .btn:hover {
+        border-color: var(--muted);
+      }
+      .btn.primary {
+        background: var(--ink);
+        border-color: var(--ink);
+        color: var(--bg);
+      }
+      .btn.primary:hover {
+        background: color-mix(in srgb, var(--ink) 85%, var(--bg));
+      }
+      .btn svg {
+        width: 18px;
+        height: 18px;
+        fill: currentColor;
+      }
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+      }
+
+      /* Hero */
+      .hero {
+        display: grid;
+        grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+        gap: clamp(32px, 5vw, 64px);
+        align-items: center;
+      }
+      .hero-text {
+        display: grid;
+        gap: 24px;
+      }
+      .hero-text .lede {
+        color: var(--muted);
+      }
+      .meta {
+        color: var(--muted);
+        font-size: 14px;
+      }
+      .shot {
+        margin: 0;
+        display: grid;
+        gap: 10px;
+      }
+      .shot img {
+        border-radius: 10px;
+        border: 1px solid #2a2a33;
+        box-shadow: 0 24px 48px -24px rgb(0 0 0 / 0.45);
+      }
+      .shot figcaption {
+        color: var(--muted);
+        font-size: 14px;
+      }
+
+      /* Code blocks */
+      .code {
+        position: relative;
+        background: var(--soft);
+        border: 1px solid var(--line);
+        border-radius: 6px;
+      }
+      .soft .code {
+        background: var(--bg);
+      }
+      .code pre {
+        margin: 0;
+        padding: 14px 16px;
+        padding-right: 84px;
+        overflow-x: auto;
+        font: 14px/1.6 var(--mono);
+      }
+      .code .label {
+        display: block;
+        padding: 8px 16px 0;
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .copy {
+        position: absolute;
+        top: 6px;
+        right: 6px;
+        min-height: 36px;
+        padding: 0 12px;
+        font-size: 13px;
+        background: var(--bg);
+      }
+      .install pre {
+        font-size: 16px;
+      }
+      .prompt {
+        color: var(--muted);
+        user-select: none;
+      }
+
+      /* Problem */
+      .split {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: clamp(32px, 5vw, 72px);
+      }
+      .split > div {
+        display: grid;
+        gap: 16px;
+        align-content: start;
+      }
+      .split p {
+        color: var(--muted);
+      }
+      .compare {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: grid;
+        gap: 0;
+        border-top: 1px solid var(--line);
+      }
+      .compare li {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 24px;
+        padding: 16px 0;
+        border-bottom: 1px solid var(--line);
+      }
+      .compare .before {
+        color: var(--muted);
+      }
+      .compare b {
+        display: block;
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--muted);
+        margin-bottom: 2px;
+      }
+      .compare .after b {
+        color: var(--link);
+      }
+
+      /* Classification rows */
+      .classes {
+        display: grid;
+        gap: 0;
+        border-top: 1px solid var(--line);
+      }
+      .row {
+        display: grid;
+        grid-template-columns: 130px minmax(0, auto) minmax(0, 1fr);
+        gap: 12px 28px;
+        align-items: center;
+        padding: 18px 0;
+        border-bottom: 1px solid var(--line);
+      }
+      .tag {
+        font-weight: 700;
+        font-size: 17px;
+      }
+      .tag.flaky {
+        color: var(--link);
+      }
+      .tag.failing {
+        color: var(--fail);
+      }
+      .tag.suspect {
+        color: var(--sus);
+      }
+      .tag.stable {
+        color: var(--pass-ink);
+      }
+      .tl {
+        display: flex;
+        gap: 3px;
+      }
+      .tl i {
+        width: 10px;
+        height: 22px;
+        border-radius: 3px;
+        background: var(--pass);
+        flex: none;
+      }
+      .tl i.f {
+        background: var(--fail);
+      }
+      .tl i.r {
+        background: var(--amber);
+      }
+      .why {
+        color: var(--muted);
+        font-size: 15px;
+      }
+      .why strong {
+        color: var(--ink);
+        font-weight: 600;
+      }
+      .legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 20px;
+        margin-top: 16px;
+        color: var(--muted);
+        font-size: 14px;
+      }
+      .legend span {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .legend i {
+        width: 10px;
+        height: 16px;
+        border-radius: 3px;
+        background: var(--pass);
+      }
+      .legend i.f {
+        background: var(--fail);
+      }
+      .legend i.r {
+        background: var(--amber);
+      }
+      .triage {
+        margin-top: clamp(40px, 5vw, 64px);
+        display: grid;
+        grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+        gap: clamp(24px, 4vw, 56px);
+        align-items: start;
+      }
+      .triage > div {
+        display: grid;
+        gap: 12px;
+      }
+      .triage p {
+        color: var(--muted);
+      }
+      .table-wrap {
+        overflow-x: auto;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: var(--bg);
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 15px;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 12px 14px;
+        border-bottom: 1px solid var(--line);
+        vertical-align: top;
+      }
+      tbody tr:last-child td {
+        border-bottom: 0;
+      }
+      th {
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--muted);
+      }
+      td code {
+        font-weight: 700;
+        white-space: nowrap;
+        overflow-wrap: normal;
+      }
+      .yes {
+        color: var(--fail);
+        font-weight: 600;
+      }
+      .no {
+        color: var(--muted);
+      }
+
+      /* Steps */
+      .steps {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: clamp(20px, 3vw, 32px);
+      }
+      .step {
+        display: grid;
+        gap: 12px;
+        align-content: start;
+      }
+      .step p {
+        color: var(--muted);
+        font-size: 16px;
+      }
+      .step pre {
+        white-space: pre-wrap;
+        padding-right: 16px;
+      }
+
+      /* Screenshots band */
+      .gallery {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: clamp(24px, 4vw, 48px);
+        align-items: start;
+      }
+      .night .intro p {
+        color: #a1a1ad;
+      }
+      .night .btn {
+        color: #ececf1;
+        border-color: #3f3f46;
+      }
+      .night .btn:hover {
+        border-color: #a1a1ad;
+      }
+
+      /* Features */
+      .features {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0 clamp(32px, 5vw, 72px);
+        border-top: 1px solid var(--line);
+      }
+      .feature {
+        display: grid;
+        gap: 6px;
+        padding: 22px 0;
+        border-bottom: 1px solid var(--line);
+      }
+      .feature p {
+        color: var(--muted);
+        font-size: 16px;
+      }
+      .tools {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        list-style: none;
+        margin: 24px 0 0;
+        padding: 0;
+      }
+      .tools li {
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        padding: 4px 12px;
+        font-size: 14px;
+        color: var(--ink);
+      }
+
+      /* Usage */
+      .usage {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 24px;
+        align-items: start;
+      }
+      .usage .stack {
+        display: grid;
+        gap: 24px;
+      }
+      .usage h3 {
+        margin-bottom: 10px;
+      }
+      .usage p {
+        color: var(--muted);
+        font-size: 16px;
+        margin-bottom: 12px;
+      }
+
+      /* Limits and contributing */
+      .limits {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: clamp(20px, 3vw, 40px);
+      }
+      .limits li {
+        display: grid;
+        gap: 8px;
+        align-content: start;
+        padding-top: 16px;
+        border-top: 2px solid var(--ink);
+      }
+      .limits p {
+        color: var(--muted);
+        font-size: 16px;
+      }
+      .help {
+        list-style: none;
+        margin: 0 0 32px;
+        padding: 0;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0 clamp(32px, 5vw, 72px);
+        border-top: 1px solid var(--line);
+      }
+      .help li {
+        padding: 18px 0;
+        border-bottom: 1px solid var(--line);
+        display: grid;
+        gap: 4px;
+      }
+      .help p {
+        color: var(--muted);
+        font-size: 16px;
+      }
+
+      footer {
+        background: var(--soft);
+        border-top: 1px solid var(--line);
+        padding: 32px max(5vw, 16px);
+        font-size: 15px;
+      }
+      footer .wrap {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px 32px;
+        align-items: center;
+      }
+      footer ul {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 20px;
+        list-style: none;
+        margin: 0;
+        padding: 0;
+      }
+      footer a {
+        display: inline-block;
+        padding-block: 10px;
+      }
+      footer .note {
+        color: var(--muted);
+        margin-left: auto;
+      }
+      .sr {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+      }
+
+      @media (max-width: 980px) {
+        .hero,
+        .triage {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .steps,
+        .limits {
+          grid-template-columns: minmax(0, 1fr);
+        }
+      }
+      @media (max-width: 1180px) {
+        .usage {
+          grid-template-columns: minmax(0, 1fr);
+        }
+      }
+      @media (max-width: 760px) {
+        nav {
+          display: none;
+        }
+        .split,
+        .gallery,
+        .features,
+        .help {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .row {
+          grid-template-columns: minmax(0, 1fr);
+          gap: 8px;
+        }
+        .compare li {
+          grid-template-columns: minmax(0, 1fr);
+          gap: 8px;
+        }
+        footer .note {
+          margin-left: 0;
+        }
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        html {
+          scroll-behavior: smooth;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+
+    <header>
+      <div class="wrap">
+        <a class="brand" href="#top" aria-label="flakelens home"
+          ><span class="ring" aria-hidden="true"></span>flakelens</a
+        >
+        <nav aria-label="Sections">
+          <ul>
+            <li><a href="#how">How it decides</a></li>
+            <li><a href="#features">Features</a></li>
+            <li><a href="#install">Install</a></li>
+            <li><a href="#contribute">Contribute</a></li>
+          </ul>
+        </nav>
+        <!-- Replace OWNER with the GitHub owner before publishing (docs/RELEASING.md). -->
+        <a class="btn" href="https://github.com/OWNER/flakelens">
+          <svg viewBox="0 0 16 16" aria-hidden="true">
+            <path
+              d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"
+            />
+          </svg>
+          GitHub
+        </a>
+      </div>
+    </header>
+
+    <main id="main">
+      <section class="band" id="top" aria-labelledby="title">
+        <div class="wrap hero">
+          <div class="hero-text">
+            <h1 id="title">Know which test failures are real.</h1>
+            <p class="lede">
+              flakelens reads the JUnit XML your test runner already writes and keeps a history of
+              every run. It tells you which tests are flaky and why it thinks so, which are simply
+              broken, and whether today's red build is a known flake or a regression.
+            </p>
+            <div class="code install">
+              <pre><code><span class="prompt">$ </span>npx flakelens --help</code></pre>
+              <button class="btn copy" type="button" data-copy="npx flakelens --help">Copy</button>
+            </div>
+            <div class="actions">
+              <a class="btn primary" href="https://github.com/OWNER/flakelens#readme"
+                >Read the docs</a
+              >
+              <a class="btn" href="demo/report.html">See a sample report</a>
+            </div>
+            <p class="meta">
+              Open source, MIT licensed. Node.js 22 or newer. No server, no account, no telemetry.
+            </p>
+          </div>
+          <figure class="shot">
+            <img
+              src="assets/terminal-triage.png"
+              width="1100"
+              height="430"
+              alt="Terminal output of flakelens triage. It lists four tests: one labelled NEW, one FAILING, one FLAKY and one RETRIED, each with a one-line explanation, and ends with: 3 failures: 1 new, 1 already failing, 1 known flaky; 1 recovered on retry. Gate failed."
+            />
+            <figcaption>
+              <code>flakelens triage</code> on a red build: one real regression, one test already
+              broken, one known flake. Output from the bundled demo history.
+            </figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section class="band soft" aria-labelledby="problem">
+        <div class="wrap split">
+          <div>
+            <h2 id="problem">“Just re-run it” turns real regressions into noise.</h2>
+            <p>
+              A flaky test passes and fails on the same code. Every flake costs a rerun and a little
+              trust in CI, until re-running is a reflex and a genuine failure gets waved through
+              with the rest. Google reported that almost 16% of its tests showed some flakiness (<a
+                href="https://testing.googleblog.com/2016/05/flaky-tests-at-google-and-how-we.html"
+                >Google Testing Blog, 2016</a
+              >).
+            </p>
+            <p>
+              The usual fixes are a hosted service that needs an account and your test data, or
+              rerunning the suite many times. flakelens learns from the runs you already do.
+            </p>
+          </div>
+          <ul class="compare" aria-label="Before and after flakelens">
+            <li>
+              <div class="before"><b>Today</b>The build is red. Is it my change?</div>
+              <div class="after">
+                <b>With flakelens</b>Each failure is labelled new, already failing, known flaky or
+                retried.
+              </div>
+            </li>
+            <li>
+              <div class="before">
+                <b>Today</b>Someone says the checkout test is "always flaky".
+              </div>
+              <div class="after">
+                <b>With flakelens</b>It passed on retry in 6 of the last 30 runs, and here is the
+                timeline.
+              </div>
+            </li>
+            <li>
+              <div class="before"><b>Today</b>A test has been broken on main for a week.</div>
+              <div class="after">
+                <b>With flakelens</b>It is reported as failing, not hidden among the flakes.
+              </div>
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="band" id="how" aria-labelledby="how-title">
+        <div class="wrap">
+          <div class="intro">
+            <h2 id="how-title">Every verdict comes with its evidence.</h2>
+            <p class="lede">
+              flakelens looks at each test's recent runs. It calls a test flaky only when the same
+              code produced different results. Anything weaker is flagged for a human to look at.
+            </p>
+          </div>
+
+          <div class="classes">
+            <div class="row">
+              <span class="tag flaky">Flaky</span>
+              <div
+                class="tl"
+                role="img"
+                aria-label="12 runs: 9 passed, 1 failed, 2 failed then passed on retry"
+              >
+                <i></i><i></i><i class="r"></i><i></i><i></i><i class="f"></i><i></i
+                ><i class="r"></i><i></i><i></i><i></i><i></i>
+              </div>
+              <p class="why">
+                <strong>Passed on retry in 2 runs.</strong> Both passed and failed on the same
+                commit. The strongest evidence there is.
+              </p>
+            </div>
+            <div class="row">
+              <span class="tag failing">Failing</span>
+              <div class="tl" role="img" aria-label="12 runs: 8 passed, then 4 failed in a row">
+                <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="f"></i
+                ><i class="f"></i><i class="f"></i><i class="f"></i>
+              </div>
+              <p class="why">
+                <strong>Failed the last 4 runs in a row.</strong> Broken now, whatever its past. Fix
+                it instead of retrying it.
+              </p>
+            </div>
+            <div class="row">
+              <span class="tag suspect">Suspect</span>
+              <div class="tl" role="img" aria-label="12 runs: 9 passed, 3 failed, alternating">
+                <i></i><i></i><i class="f"></i><i></i><i></i><i></i><i class="f"></i><i></i><i></i
+                ><i class="f"></i><i></i><i></i>
+              </div>
+              <p class="why">
+                <strong>Outcome changed 6 times across 12 executions</strong>, on different commits.
+                Could be flaky, could be bugs fixed and reintroduced.
+              </p>
+            </div>
+            <div class="row">
+              <span class="tag stable">Stable</span>
+              <div class="tl" role="img" aria-label="12 runs: all passed">
+                <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+              </div>
+              <p class="why">
+                <strong>No flakiness evidence.</strong> If it ever failed, the report says how
+                often.
+              </p>
+            </div>
+          </div>
+          <div class="legend" aria-hidden="true">
+            <span><i></i>passed</span><span><i class="f"></i>failed</span
+            ><span><i class="r"></i>failed, then passed on retry</span
+            ><span>oldest run on the left</span>
+          </div>
+
+          <div class="triage">
+            <div>
+              <h3>Then it triages the run in front of you</h3>
+              <p>
+                <code>flakelens triage</code> compares a new run with the history of the same
+                environment and exits non-zero only for failures that flakiness does not explain.
+                You choose how strict the gate is with <code>--fail-on</code>.
+              </p>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">Label</th>
+                    <th scope="col">Meaning</th>
+                    <th scope="col">Fails the gate</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><code>NEW</code></td>
+                    <td>
+                      No flakiness evidence and not already failing. Likely a real regression.
+                    </td>
+                    <td class="yes">Yes</td>
+                  </tr>
+                  <tr>
+                    <td><code>FAILING</code></td>
+                    <td>Was already failing before this run.</td>
+                    <td class="yes">Yes</td>
+                  </tr>
+                  <tr>
+                    <td><code>FLAKY</code></td>
+                    <td>History shows the test is flaky or suspect.</td>
+                    <td class="no">No</td>
+                  </tr>
+                  <tr>
+                    <td><code>RETRIED</code></td>
+                    <td>Failed, then passed on retry within this run.</td>
+                    <td class="no">No</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="band soft" aria-labelledby="steps-title">
+        <div class="wrap">
+          <div class="intro">
+            <h2 id="steps-title">Three commands, one JSON file.</h2>
+            <p class="lede">
+              Point flakelens at your reports after each test run. The history is a single file you
+              can cache in CI, commit, or delete.
+            </p>
+          </div>
+          <div class="steps">
+            <div class="step">
+              <h3>Record each run</h3>
+              <div class="code">
+                <pre><code>npx flakelens ingest "reports/**/*.xml"</code></pre>
+              </div>
+              <p>
+                Commit, branch and job are read from CI variables or git. Several files become one
+                run, so test shards stay together.
+              </p>
+            </div>
+            <div class="step">
+              <h3>See what is flaky</h3>
+              <div class="code">
+                <pre><code>npx flakelens report</code></pre>
+              </div>
+              <p>
+                Flaky, failing and slow tests with evidence and timelines, as text, Markdown, JSON
+                or a self-contained HTML page.
+              </p>
+            </div>
+            <div class="step">
+              <h3>Gate the build</h3>
+              <div class="code">
+                <pre><code>npx flakelens triage "reports/**/*.xml"</code></pre>
+              </div>
+              <p>
+                Labels every failure and exits 1 only for unexplained ones. Add
+                <code>--step-summary</code> for a GitHub Actions table.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="band night" aria-labelledby="shots-title">
+        <div class="wrap">
+          <div class="intro">
+            <h2 id="shots-title">Readable in a terminal, shareable as a page.</h2>
+            <p class="lede">
+              Both screenshots are real output, generated from the demo history that ships with the
+              repository.
+            </p>
+          </div>
+          <div class="gallery">
+            <figure class="shot">
+              <img
+                src="assets/terminal-report.png"
+                width="1100"
+                height="940"
+                loading="lazy"
+                alt="Terminal output of flakelens report: 2 flaky, 1 failing and 1 suspect test out of 23, each with its evidence, flake and fail rate, a run timeline and the last failure message, followed by the slowest tests."
+              />
+              <figcaption><code>flakelens report</code> in the terminal.</figcaption>
+            </figure>
+            <figure class="shot">
+              <img
+                src="assets/html-report.png"
+                width="1280"
+                height="1180"
+                loading="lazy"
+                alt="The flakelens HTML report: summary cards with counts of flaky, failing, suspect and stable tests, a filter box, and a table of flaky tests with coloured timeline squares for each run."
+              />
+              <figcaption>
+                <code>flakelens report --format html</code>, one file with no external requests.
+                <a href="demo/report.html">Open the demo report</a>.
+              </figcaption>
+            </figure>
+          </div>
+        </div>
+      </section>
+
+      <section class="band" id="features" aria-labelledby="features-title">
+        <div class="wrap">
+          <div class="intro">
+            <h2 id="features-title">Small, local, and careful with your data.</h2>
+          </div>
+          <div class="features">
+            <div class="feature">
+              <h3>Any framework that writes JUnit XML</h3>
+              <p>
+                No plugins and no framework-specific setup. If your runner can write a JUnit report,
+                flakelens can read it.
+              </p>
+            </div>
+            <div class="feature">
+              <h3>Retry-aware</h3>
+              <p>
+                Understands Maven Surefire's <code>flakyFailure</code> and
+                <code>rerunFailure</code>, and reports that list each attempt as its own test case.
+              </p>
+            </div>
+            <div class="feature">
+              <h3>Matrix-aware</h3>
+              <p>
+                Tag runs with <code>--variant</code>. A test that only fails on Windows is a
+                platform bug, not a flake, and is reported as one.
+              </p>
+            </div>
+            <div class="feature">
+              <h3>Four output formats</h3>
+              <p>
+                Coloured terminal text, Markdown for job summaries and pull requests, versioned JSON
+                for scripts, and a standalone HTML report.
+              </p>
+            </div>
+            <div class="feature">
+              <h3>Nothing leaves your machine</h3>
+              <p>
+                No server, no account, no network requests, no telemetry. Two runtime dependencies.
+              </p>
+            </div>
+            <div class="feature">
+              <h3>Safe with untrusted reports</h3>
+              <p>
+                Rejects XML with DTDs, caps file size, escapes test names in HTML and Markdown, and
+                strips terminal escape codes.
+              </p>
+            </div>
+            <div class="feature">
+              <h3>Fast enough for big suites</h3>
+              <p>
+                A 200-run history of 5,000 tests loads in about half a second and is analysed in
+                about 0.2 s (measured on a Windows 11 desktop, Node 26).
+              </p>
+            </div>
+            <div class="feature">
+              <h3>A typed library, too</h3>
+              <p>
+                Everything the CLI does is exported from the package with TypeScript types: parser,
+                history, analysis, triage and renderers.
+              </p>
+            </div>
+          </div>
+          <ul class="tools" aria-label="Test runners with JUnit XML output">
+            <li>Vitest</li>
+            <li>Jest</li>
+            <li>Playwright</li>
+            <li>Mocha</li>
+            <li>pytest</li>
+            <li>Go (gotestsum)</li>
+            <li>Maven Surefire</li>
+            <li>Gradle</li>
+            <li>.NET</li>
+            <li>PHPUnit</li>
+            <li>RSpec</li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="band soft" id="install" aria-labelledby="install-title">
+        <div class="wrap">
+          <div class="intro">
+            <h2 id="install-title">Start with the reports you already have.</h2>
+            <p class="lede">
+              Run it with <code>npx</code>, or add it to a JavaScript project with
+              <code>npm install --save-dev flakelens</code>. Your tests can be in any language.
+            </p>
+          </div>
+          <div class="usage">
+            <div class="stack">
+              <div>
+                <h3>On your machine</h3>
+                <p>Write JUnit XML (Vitest shown), record the run, and look at the history.</p>
+                <div class="code">
+                  <pre><code>npx vitest run --reporter=default --reporter=junit --outputFile=reports/junit.xml
+npx flakelens ingest reports/junit.xml
+npx flakelens report --format html</code></pre>
+                  <button class="btn copy" type="button">Copy</button>
+                </div>
+              </div>
+              <div>
+                <h3>From TypeScript</h3>
+                <p>The same building blocks the CLI uses.</p>
+                <div class="code">
+                  <pre><code>import { readFile } from 'node:fs/promises';
+import { analyzeHistory, loadHistory, mergeCases, parseJUnitXml, triageRun } from 'flakelens';
+
+const report = parseJUnitXml(await readFile('reports/junit.xml', 'utf8'));
+const history = await loadHistory('.flakelens/history.json');
+const triage = triageRun(mergeCases(report.cases), analyzeHistory(history));
+console.log(triage.verdict);</code></pre>
+                  <button class="btn copy" type="button">Copy</button>
+                </div>
+              </div>
+            </div>
+            <div>
+              <h3>In GitHub Actions</h3>
+              <p>
+                Keep the history in the Actions cache and explain every failure in the job summary.
+                Your test step stays the gate until you trust the results.
+              </p>
+              <div class="code">
+                <pre><code>- uses: actions/cache/restore@v4
+  with:
+    path: .flakelens
+    key: flakelens-${{ github.run_id }}-${{ github.run_attempt }}
+    restore-keys: flakelens-
+
+- run: npm test  # writes reports/junit.xml
+
+- name: Triage test results
+  if: ${{ !cancelled() && hashFiles('reports/**/*.xml') != '' }}
+  run: npx flakelens triage "reports/**/*.xml" --record --step-summary --fail-on never
+
+- uses: actions/cache/save@v4
+  if: ${{ !cancelled() }}
+  with:
+    path: .flakelens
+    key: flakelens-${{ github.run_id }}-${{ github.run_attempt }}</code></pre>
+                <button class="btn copy" type="button">Copy</button>
+              </div>
+              <p style="margin-top: 12px">
+                Full workflows for
+                <a href="https://github.com/OWNER/flakelens/blob/main/examples/github-actions.yml"
+                  >GitHub Actions</a
+                >
+                and
+                <a href="https://github.com/OWNER/flakelens/blob/main/examples/gitlab-ci.yml"
+                  >GitLab CI</a
+                >
+                are in the repository.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="band" aria-labelledby="limits-title">
+        <div class="wrap">
+          <div class="intro">
+            <h2 id="limits-title">What it can't see yet.</h2>
+            <p class="lede">
+              flakelens only knows what your reports tell it. Worth knowing before you rely on it:
+            </p>
+          </div>
+          <ul class="limits">
+            <li>
+              <h3>Passing retries in Vitest</h3>
+              <p>
+                Vitest's JUnit output does not record a failed attempt when the retry passes, so
+                flakelens relies on evidence across runs there.
+              </p>
+            </li>
+            <li>
+              <h3>Renamed tests</h3>
+              <p>
+                A test is identified by its class name and name. Renaming it, or putting timestamps
+                in names, starts a new history.
+              </p>
+            </li>
+            <li>
+              <h3>Concurrent writers</h3>
+              <p>
+                Parallel jobs should not write the same history at once. Ingest their reports
+                together in one follow-up job.
+              </p>
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="band soft" id="contribute" aria-labelledby="contribute-title">
+        <div class="wrap">
+          <div class="intro">
+            <h2 id="contribute-title">Help make it better.</h2>
+            <p class="lede">
+              flakelens is young and small on purpose. Some of the most useful contributions aren't
+              code.
+            </p>
+          </div>
+          <ul class="help">
+            <li>
+              <h3>Report a misclassified test</h3>
+              <p>An anonymised JUnit file and what you expected is the fastest way to a fix.</p>
+            </li>
+            <li>
+              <h3>Share a report format</h3>
+              <p>Real output from a reporter we don't cover well, with its name and version.</p>
+            </li>
+            <li>
+              <h3>Improve CI recipes</h3>
+              <p>Setups for CircleCI, Buildkite, Azure Pipelines, Jenkins and others.</p>
+            </li>
+            <li>
+              <h3>Pick up an issue</h3>
+              <p>
+                Look for issues labelled "good first issue", or ask in one before starting something
+                larger.
+              </p>
+            </li>
+          </ul>
+          <div class="actions">
+            <a
+              class="btn primary"
+              href="https://github.com/OWNER/flakelens/blob/main/CONTRIBUTING.md"
+              >Read the contributing guide</a
+            >
+            <a class="btn" href="https://github.com/OWNER/flakelens/issues">Browse issues</a>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <div class="wrap">
+        <a class="brand" href="#top"><span class="ring" aria-hidden="true"></span>flakelens</a>
+        <ul>
+          <li><a href="https://github.com/OWNER/flakelens#readme">Documentation</a></li>
+          <li><a href="https://github.com/OWNER/flakelens/blob/main/CHANGELOG.md">Changelog</a></li>
+          <li><a href="https://github.com/OWNER/flakelens/blob/main/SECURITY.md">Security</a></li>
+          <li><a href="https://github.com/OWNER/flakelens">GitHub</a></li>
+        </ul>
+        <p class="note">MIT License</p>
+      </div>
+    </footer>
+
+    <p class="sr" aria-live="polite" id="status"></p>
+
+    <script>
+      {
+        const status = document.getElementById('status');
+        for (const button of document.querySelectorAll('.copy')) {
+          button.addEventListener('click', async () => {
+            const text =
+              button.dataset.copy ?? button.parentElement.querySelector('pre').textContent;
+            let done = false;
+            try {
+              await navigator.clipboard.writeText(text.trim());
+              done = true;
+            } catch {
+              const range = document.createRange();
+              range.selectNodeContents(button.parentElement.querySelector('pre'));
+              const selection = getSelection();
+              selection.removeAllRanges();
+              selection.addRange(range);
+            }
+            button.textContent = done ? 'Copied' : 'Selected';
+            status.textContent = done
+              ? 'Copied to clipboard'
+              : 'Text selected. Copy it with Ctrl+C, or Command+C on a Mac.';
+            setTimeout(() => {
+              button.textContent = 'Copy';
+            }, 2000);
+          });
+        }
+      }
+    </script>
+  </body>
+</html>

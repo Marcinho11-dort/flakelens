@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites>
+  <testsuite name="Unit" file="tests/Unit">
+    <testsuite name="Tests\Unit\MathTest" file="tests/Unit/MathTest.php">
+      <testcase name="testAdd" class="Tests\Unit\MathTest" classname="Tests.Unit.MathTest" file="tests/Unit/MathTest.php" line="10" assertions="1" time="0.001"/>
+      <testcase name="testDivideByZero" classname="Tests.Unit.MathTest" time="0.002">
+        <error type="DivisionByZeroError">DivisionByZeroError: Division by zero</error>
+      </testcase>
+    </testsuite>
+    <testsuite name="Tests\Unit\NoClassnameTest" file="tests/Unit/NoClassnameTest.php">
+      <testcase name="testInheritsSuite" time="0.003"/>
+      <testcase time="0.001"/>
+    </testsuite>
+  </testsuite>
+</testsuites>

@@ -1,0 +1,90 @@
+# Example: record every test run with flakelens and explain failures in the job summary.
+#
+# Copy to .github/workflows/tests.yml and adapt the test command. This file is an example
+# for your project; it is not the CI workflow of flakelens itself.
+#
+# How it works:
+#   1. Restore the history from the most recent cache (the cache key changes every run,
+#      and restore-keys picks the newest entry with the "flakelens-" prefix).
+#   2. Run the tests, writing JUnit XML.
+#   3. Triage the run, record it, and write a summary table, even if the tests failed.
+#   4. Save the updated history under a new key.
+#
+# GitHub scopes caches by branch: runs on a pull request can read the default branch's
+# history, but what they record stays with that pull request.
+
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Restore flakelens history
+        uses: actions/cache/restore@v4
+        with:
+          path: .flakelens
+          key: flakelens-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: flakelens-
+
+      # Any runner that writes JUnit XML works. Vitest shown here.
+      - name: Run tests
+        id: tests
+        run: npx vitest run --reporter=default --reporter=junit --outputFile=reports/junit.xml
+
+      # Observe mode: the test step above stays the gate. flakelens explains the failures.
+      # To let flakelens be the gate instead, add `continue-on-error: true` to the test
+      # step and remove `--fail-on never` below. The job then fails only for new or
+      # already-failing tests, not for known flakes. (In gate mode, also drop the hashFiles
+      # condition, so that missing reports fail the job.)
+      - name: Triage test results
+        if: ${{ !cancelled() && hashFiles('reports/**/*.xml') != '' }}
+        run: npx flakelens triage "reports/**/*.xml" --record --step-summary --fail-on never
+
+      - name: Save flakelens history
+        if: ${{ !cancelled() }}
+        uses: actions/cache/save@v4
+        with:
+          path: .flakelens
+          key: flakelens-${{ github.run_id }}-${{ github.run_attempt }}
+
+  # Optional: a weekly health report, uploaded as an HTML artifact. Also add
+  # `schedule: [{ cron: '0 6 * * 1' }]` under `on:` above.
+  # report:
+  #   if: github.event_name == 'schedule'
+  #   runs-on: ubuntu-latest
+  #   steps:
+  #     - uses: actions/cache/restore@v4
+  #       with:
+  #         path: .flakelens
+  #         key: flakelens-report-${{ github.run_id }}
+  #         restore-keys: flakelens-
+  #     - run: npx flakelens report --format html --step-summary
+  #     - uses: actions/upload-artifact@v4
+  #       with:
+  #         name: flakelens-report
+  #         path: .flakelens/report.html
+#
+# Build matrix: give each leg its own variant so that, for example, a Windows-only failure
+# is not mistaken for flakiness, and runs from different legs do not share an id:
+#
+#   run: npx flakelens triage "reports/**/*.xml" --record --variant ${{ matrix.os }}-node${{ matrix.node }}
+#
+# Each leg then saves its own cache entry. Use a per-leg key prefix, for example
+# flakelens-${{ matrix.os }}-${{ matrix.node }}-, so that each leg restores its own history.

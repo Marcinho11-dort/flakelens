@@ -1,0 +1,39 @@
+# Example: record every test run with flakelens in GitLab CI.
+#
+# Copy into your .gitlab-ci.yml and adapt the image and test command.
+# This example has not yet been run on GitLab. Please report anything that does not work.
+#
+# The history lives in a GitLab cache, one per branch, falling back to the default
+# branch's cache for new branches. `when: always` saves the cache even when tests fail.
+# GitLab caches are best-effort and can be shared by concurrent pipelines on the same
+# branch; if two pipelines overlap, one of them may overwrite the other's run.
+
+test:
+  image: node:22
+  cache:
+    - key: flakelens-$CI_COMMIT_REF_SLUG
+      fallback_keys:
+        - flakelens-$CI_DEFAULT_BRANCH
+      paths:
+        - .flakelens/
+      when: always
+  script:
+    - npm ci
+    - npx vitest run --reporter=default --reporter=junit --outputFile=reports/junit.xml
+  # Observe mode: the script above is the gate. after_script runs even when the tests
+  # fail, and its exit code does not change the job result.
+  after_script:
+    - npx flakelens triage "reports/**/*.xml" --record --fail-on never --format markdown --output reports/flakelens.md
+    - npx flakelens triage "reports/**/*.xml" --fail-on never
+  artifacts:
+    when: always
+    paths:
+      - reports/flakelens.md
+    reports:
+      junit: reports/junit.xml
+# Gate mode: let flakelens decide, failing only for new or already-failing tests.
+#
+#   script:
+#     - npm ci
+#     - npx vitest run --reporter=default --reporter=junit --outputFile=reports/junit.xml || true
+#     - npx flakelens triage "reports/**/*.xml" --record

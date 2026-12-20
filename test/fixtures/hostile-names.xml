@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites>
+  <testsuite name="Hostile">
+    <testcase classname="Hostile &lt;script&gt;alert(1)&lt;/script&gt;" name="name with | pipe and `ticks` @someone **bold**" time="0.1">
+      <failure message="&#x1b;[31mred text&#x1b;[0m &lt;img src=x onerror=alert(1)&gt;"/>
+    </testcase>
+    <testcase classname="__proto__" name="constructor" time="0.1"/>
+  </testsuite>
+</testsuites>

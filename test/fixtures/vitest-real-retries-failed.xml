@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<testsuites name="vitest tests" tests="3" failures="1" errors="0" time="0.0075915">
+    <testsuite name="demo.test.mjs" timestamp="2026-12-20T12:05:35.419Z" hostname="runner" tests="3" failures="1" errors="0" skipped="0" time="0.0075915">
+        <testcase classname="demo.test.mjs" name="cart &gt; adds two items" time="0.0016153">
+        </testcase>
+        <testcase classname="demo.test.mjs" name="cart &gt; applies discount before timeout" time="0.0037867">
+            <failure message="expected 0.37441922257419313 to be greater than 0.4" type="AssertionError">
+AssertionError: expected 0.37441922257419313 to be greater than 0.4
+ ❯ demo.test.mjs:11:27
+            </failure>
+            <failure message="expected 0.09834444581993584 to be greater than 0.4" type="AssertionError">
+AssertionError: expected 0.09834444581993584 to be greater than 0.4
+ ❯ demo.test.mjs:11:27
+            </failure>
+        </testcase>
+        <testcase classname="demo.test.mjs" name="cart &gt; rounds totals to cents" time="0.0002012">
+        </testcase>
+    </testsuite>
+</testsuites>

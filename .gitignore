@@ -1,0 +1,31 @@
+# Dependencies and build output
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+
+# Local flakelens data (commit it deliberately if you want shared history)
+.flakelens/
+
+# Demo and scratch output
+demo-output/
+*.log
+npm-debug.log*
+
+# Environment and secrets: never commit these
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Editors and OS
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+
+# Output of the example projects
+examples/**/out/
+examples/**/.flakelens/

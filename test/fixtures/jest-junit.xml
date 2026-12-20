@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="jest tests" tests="4" failures="1" errors="0" time="1.234">
+  <testsuite name="Cart" errors="0" failures="1" skipped="1" timestamp="2026-12-01T10:00:00" time="0.8" tests="4">
+    <testcase classname="Cart adds items" name="Cart adds items" time="0.012">
+    </testcase>
+    <testcase classname="Cart applies discount code" name="Cart applies discount code" time="0.3">
+      <failure>Error: expect(received).toBe(expected) // Object.is equality
+
+Expected: 90
+Received: 100
+    at Object.&lt;anonymous&gt; (src/cart.test.ts:22:19)</failure>
+    </testcase>
+    <testcase classname="Cart removes items" name="Cart removes items" time="0.001">
+      <skipped/>
+    </testcase>
+    <testcase classname="Cart totals &amp; taxes" name="Cart totals &amp; taxes" time="1,5">
+    </testcase>
+  </testsuite>
+</testsuites>
